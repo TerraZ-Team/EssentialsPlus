@@ -28,49 +28,49 @@ namespace EssentialsPlus.Services
         private static readonly Dictionary<FindMode, FindModeDefinition> Definitions = new()
         {
             [FindMode.Command] = new FindModeDefinition(
-                aliases: new[] { "c", "command" },
+                aliases: ["c", "command"],
                 header: "Found Commands ({0}/{1}):",
                 empty: "No commands were found.",
                 finder: FindCommands
             ),
             [FindMode.Item] = new FindModeDefinition(
-                aliases: new[] { "i", "item" },
+                aliases: ["i", "item"],
                 header: "Found Items ({0}/{1}):",
                 empty: "No items were found.",
                 finder: FindItems
             ),
             [FindMode.Npc] = new FindModeDefinition(
-                aliases: new[] { "n", "npc" },
+                aliases: ["n", "npc"],
                 header: "Found NPCs ({0}/{1}):",
                 empty: "No NPCs were found.",
                 finder: FindNpcs
             ),
             [FindMode.Tile] = new FindModeDefinition(
-                aliases: new[] { "t", "tile" },
+                aliases: ["t", "tile"],
                 header: "Found Tiles ({0}/{1}):",
                 empty: "No tiles were found.",
                 finder: search => FindFields(search, typeof(TileID))
             ),
             [FindMode.Wall] = new FindModeDefinition(
-                aliases: new[] { "w", "wall" },
+                aliases: ["w", "wall"],
                 header: "Found Walls ({0}/{1}):",
                 empty: "No walls were found.",
                 finder: search => FindFields(search, typeof(WallID))
             ),
             [FindMode.Prefix] = new FindModeDefinition(
-                aliases: new[] { "p", "prefix" },
+                aliases: ["p", "prefix"],
                 header: "Found Prefixes ({0}/{1}):",
                 empty: "No prefixes were found.",
                 finder: search => FindFields(search, typeof(PrefixID))
             ),
             [FindMode.Paint] = new FindModeDefinition(
-                aliases: new[] { "pa", "paint" },
+                aliases: ["pa", "paint"],
                 header: "Found Paint ({0}/{1}):",
                 empty: "No paints were found.",
                 finder: FindPaints
             ),
             [FindMode.Buff] = new FindModeDefinition(
-                aliases: new[] { "b", "buff" },
+                aliases: ["b", "buff"],
                 header: "Found Buffs ({0}/{1}):",
                 empty: "No buffs were found.",
                 finder: search => FindFields(search, typeof(BuffID))
@@ -91,9 +91,9 @@ namespace EssentialsPlus.Services
             }
 
             string normalized = token.Trim();
-            if (normalized.StartsWith("-"))
+            if (normalized.StartsWith('-'))
             {
-                normalized = normalized.Substring(1);
+                normalized = normalized[1..];
             }
 
             return AliasIndex.TryGetValue(normalized, out mode);
@@ -220,20 +220,12 @@ namespace EssentialsPlus.Services
             return sb.ToString();
         }
 
-        private sealed class FindModeDefinition
+        private sealed class FindModeDefinition(string[] aliases, string header, string empty, Func<string, List<string>> finder)
         {
-            public FindModeDefinition(string[] aliases, string header, string empty, Func<string, List<string>> finder)
-            {
-                Aliases = aliases;
-                Header = header;
-                Empty = empty;
-                Finder = finder;
-            }
-
-            public string[] Aliases { get; }
-            public string Header { get; }
-            public string Empty { get; }
-            public Func<string, List<string>> Finder { get; }
+            public string[] Aliases { get; } = aliases;
+            public string Header { get; } = header;
+            public string Empty { get; } = empty;
+            public Func<string, List<string>> Finder { get; } = finder;
         }
     }
 }

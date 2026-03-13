@@ -1,15 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using EssentialsPlus.Extensions;
 using EssentialsPlus.Services;
 using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.ID;
 using TShockAPI;
 using Terraria.GameContent.NetModules;
 using Terraria.Net;
@@ -34,9 +31,9 @@ namespace EssentialsPlus.Handlers
 		internal static IReadOnlyCollection<string> TrackedTeleportCommands => TeleportCommandNames;
 		internal static bool IsRepeatLastCommand(Command command) => command.CommandDelegate == RepeatLastCommand;
 
-		private static Command[] _cmds = new[]
-		{
-			new Command(Permissions.Find, FindCommand, "find", "f")
+		private static readonly Command[] _cmds =
+        [
+            new Command(Permissions.Find, FindCommand, "find", "f")
 			{ HelpText = "Finds an item and/or NPC with the specified name." },
 			new Command(Permissions.FreezeTime, FreezeTimeCommand, "freezetime", "ft")
 			{ HelpText = "Toggles freezing the time." },
@@ -66,9 +63,9 @@ namespace EssentialsPlus.Handlers
 			{ AllowServer = false, HelpText = "Teleports you right through a layer of blocks." },
             new Command(Permissions.TpUp, UpCommand, "up")
 			{ AllowServer = false, HelpText = "Teleports you up through a layer of blocks." },
-        };
+        ];
 
-		private static List<Command> _origCommands = new();
+		private static readonly List<Command> _origCommands = [];
 
 		public static void RegisterCommands()
 		{
@@ -156,9 +153,9 @@ namespace EssentialsPlus.Handlers
             if (Page < 1) { Page = 1; }
 
 			string modeToken = args.Parameters[0];
-			if (modeToken.StartsWith("!"))
+			if (modeToken.StartsWith('!'))
 			{
-				modeToken = modeToken.Substring(1);
+				modeToken = modeToken[1..];
 			}
 
             if (!FindService.TryGetMode(modeToken, out FindMode mode))
@@ -189,9 +186,9 @@ namespace EssentialsPlus.Handlers
 		{
 			bool noSave = false;
 			int index = 0;
-			while (index < args.Parameters.Count && args.Parameters[index].StartsWith("-"))
+			while (index < args.Parameters.Count && args.Parameters[index].StartsWith('-'))
 			{
-				string flag = args.Parameters[index].Substring(1).ToLowerInvariant();
+				string flag = args.Parameters[index][1..].ToLowerInvariant();
 				switch (flag)
 				{
 					case "nosave":
@@ -236,7 +233,7 @@ namespace EssentialsPlus.Handlers
 
             if (arg0.ToLower() == "list" || arg0.ToLower() == "l")
             {
-                List<string> formated = new List<string>();
+                List<string> formated = [];
                 for (int i = 1; i <= lastCommands.Count; i++)
                 {
                     if (args.Player.RealPlayer)
@@ -271,8 +268,8 @@ namespace EssentialsPlus.Handlers
                 return;
             }
 
-            args.Player.SendSuccessMessage("Repeated {0} command '{1}'!", StringExtensions.GetIndex(Index), lastCommands[Index - 1]);
-            TShockAPI.Commands.HandleCommand(args.Player, args.Message[0] + lastCommands[Index - 1]);
+            args.Player.SendSuccessMessage("Repeated {0} command '{1}'!", Index.GetIndex(), lastCommands[Index - 1]);
+            Commands.HandleCommand(args.Player, args.Message[0] + lastCommands[Index - 1]);
         }
 
         private static void MoreCommand(CommandArgs args)
@@ -396,7 +393,7 @@ namespace EssentialsPlus.Handlers
 				b = pb;
 				index = 1;
 			}
-			else if (args.Parameters[0].Contains(","))
+			else if (args.Parameters[0].Contains(','))
 			{
 				args.Player.SendErrorMessage("Invalid color!");
 				return;
@@ -423,9 +420,9 @@ namespace EssentialsPlus.Handlers
 
 			bool force = false;
 			int index = 0;
-			while (index < args.Parameters.Count && args.Parameters[index].StartsWith("-"))
+			while (index < args.Parameters.Count && args.Parameters[index].StartsWith('-'))
 			{
-				string flag = args.Parameters[index].Substring(1).ToLowerInvariant();
+				string flag = args.Parameters[index][1..].ToLowerInvariant();
 				switch (flag)
 				{
 					case "f":
@@ -463,7 +460,7 @@ namespace EssentialsPlus.Handlers
 			if (command.StartsWith(TShock.Config.Settings.CommandSpecifier)
 				|| command.StartsWith(TShock.Config.Settings.CommandSilentSpecifier))
 			{
-				command = command.Substring(1);
+				command = command[1..];
 			}
 			command = TShock.Config.Settings.CommandSpecifier + command;
 
@@ -486,14 +483,14 @@ namespace EssentialsPlus.Handlers
                     return;
                 }
 
-                string cmd = command.Split(' ')[0].Substring(1).ToLower();
+                string cmd = command.Split(' ')[0][1..].ToLower();
                 if (string.IsNullOrWhiteSpace(cmd))
                 {
                     args.Player.SendErrorMessage("Invalid command.");
                     return;
                 }
 
-                List<Command> cmds = TShockAPI.Commands.ChatCommands.Where(c => c.Names.Contains(cmd)).ToList();
+                List<Command> cmds = [.. Commands.ChatCommands.Where(c => c.Names.Contains(cmd))];
                 if (cmds.Count == 0)
                 {
                     args.Player.SendErrorMessage("Invalid command.");
@@ -529,9 +526,9 @@ namespace EssentialsPlus.Handlers
 
 			bool repeat = false;
 			int index = 0;
-			while (index < args.Parameters.Count && args.Parameters[index].StartsWith("-"))
+			while (index < args.Parameters.Count && args.Parameters[index].StartsWith('-'))
 			{
-				string flag = args.Parameters[index].Substring(1).ToLowerInvariant();
+				string flag = args.Parameters[index][1..].ToLowerInvariant();
 				switch (flag)
 				{
 					case "r":
@@ -570,7 +567,7 @@ namespace EssentialsPlus.Handlers
 			if (command.StartsWith(TShock.Config.Settings.CommandSpecifier)
 				|| command.StartsWith(TShock.Config.Settings.CommandSilentSpecifier))
 			{
-				command = command.Substring(1);
+				command = command[1..];
 			}
 
 			if (repeat)
@@ -589,7 +586,7 @@ namespace EssentialsPlus.Handlers
 				do
 				{
 					await Task.Delay(TimeSpan.FromSeconds(seconds), token);
-					TShockAPI.Commands.HandleCommand(args.Player, TShock.Config.Settings.CommandSpecifier + command);
+					Commands.HandleCommand(args.Player, TShock.Config.Settings.CommandSpecifier + command);
 				}
 				while (repeat);
 			}
