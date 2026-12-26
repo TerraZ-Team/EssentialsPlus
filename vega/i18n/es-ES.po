@@ -1,0 +1,50 @@
+msgid "A teleport is already in progress."
+msgstr "Ya hay una teletransportación en curso."
+
+msgid "No clear landing spot found."
+msgstr "No hay espacio libre para teletransportarte."
+
+msgid "Teleport failed."
+msgstr "No se pudo completar la teletransportación."
+
+msgid "Levels crossed: {0}."
+msgstr "Niveles atravesados: {0}."
+
+msgid "No previous location recorded."
+msgstr "No se ha guardado ninguna posición anterior."
+
+msgid "Steps back: {0}."
+msgstr "Pasos atrás: {0}."
+
+msgid "Width: {0}, height: {1}, diagonal: {2:F3}."
+msgstr "Ancho: {0}, alto: {1}, diagonal: {2:F3}."
+
+msgid "Set both ruler points first."
+msgstr "Primero marca los dos puntos de la regla."
+
+msgid "Point {0} set at ({1}, {2})."
+msgstr "Punto {0} marcado en ({1}, {2})."
+
+msgid "Tile selection is unavailable."
+msgstr "No se pueden seleccionar bloques en este momento."
+
+msgid "Hit a block or place wire to mark point {0}."
+msgstr "Golpea un bloque o coloca un cable para marcar el punto {0}."
+
+msgid "Invalid RGB color."
+msgstr "Indica tres números del 0 al 255 separados por comas."
+
+msgid "Permission denied."
+msgstr "No tienes permiso."
+
+msgid "No matches found."
+msgstr "No se encontraron coincidencias."
+
+msgid "Search results ({0}/{1})"
+msgstr "Resultados de búsqueda ({0}/{1})"
+
+msgid "Kickall is currently unavailable."
+msgstr "El comando /kickall no está disponible en este momento."
+
+msgid "Kicked: {0}. Skipped: {1}. Failed: {2}."
+msgstr "Jugadores expulsados: {0}. Omitidos: {1}. Errores: {2}."

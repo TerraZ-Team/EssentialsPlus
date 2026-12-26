@@ -1,0 +1,50 @@
+msgid "A teleport is already in progress."
+msgstr "Eine Teleportation läuft bereits."
+
+msgid "No clear landing spot found."
+msgstr "Kein freier Platz für die Teleportation gefunden."
+
+msgid "Teleport failed."
+msgstr "Teleportation fehlgeschlagen."
+
+msgid "Levels crossed: {0}."
+msgstr "Überwundene Ebenen: {0}."
+
+msgid "No previous location recorded."
+msgstr "Keine frühere Position gespeichert."
+
+msgid "Steps back: {0}."
+msgstr "Schritte zurück: {0}."
+
+msgid "Width: {0}, height: {1}, diagonal: {2:F3}."
+msgstr "Breite: {0}, Höhe: {1}, Diagonale: {2:F3}."
+
+msgid "Set both ruler points first."
+msgstr "Markiere zuerst beide Messpunkte."
+
+msgid "Point {0} set at ({1}, {2})."
+msgstr "Punkt {0} bei ({1}, {2}) gesetzt."
+
+msgid "Tile selection is unavailable."
+msgstr "Die Blockauswahl ist derzeit nicht verfügbar."
+
+msgid "Hit a block or place wire to mark point {0}."
+msgstr "Schlage auf einen Block oder verlege ein Kabel, um Punkt {0} zu markieren."
+
+msgid "Invalid RGB color."
+msgstr "Gib drei durch Kommas getrennte Zahlen von 0 bis 255 ein."
+
+msgid "Permission denied."
+msgstr "Keine Berechtigung."
+
+msgid "No matches found."
+msgstr "Keine Treffer gefunden."
+
+msgid "Search results ({0}/{1})"
+msgstr "Suchergebnisse ({0}/{1})"
+
+msgid "Kickall is currently unavailable."
+msgstr "Der Befehl /kickall ist derzeit nicht verfügbar."
+
+msgid "Kicked: {0}. Skipped: {1}. Failed: {2}."
+msgstr "Getrennt: {0}. Übersprungen: {1}. Fehlgeschlagen: {2}."

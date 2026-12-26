@@ -1,0 +1,50 @@
+msgid "A teleport is already in progress."
+msgstr "Подождите завершения телепортации."
+
+msgid "No clear landing spot found."
+msgstr "Не удалось найти свободное место для телепортации."
+
+msgid "Teleport failed."
+msgstr "Не удалось телепортироваться."
+
+msgid "Levels crossed: {0}."
+msgstr "Пройдено уровней: {0}."
+
+msgid "No previous location recorded."
+msgstr "Нет сохранённых позиций для возврата."
+
+msgid "Steps back: {0}."
+msgstr "Шагов назад: {0}."
+
+msgid "Width: {0}, height: {1}, diagonal: {2:F3}."
+msgstr "Ширина: {0}, высота: {1}, диагональ: {2:F3}."
+
+msgid "Set both ruler points first."
+msgstr "Сначала отметьте обе точки линейки."
+
+msgid "Point {0} set at ({1}, {2})."
+msgstr "Точка {0} отмечена на координатах ({1}, {2})."
+
+msgid "Tile selection is unavailable."
+msgstr "Сейчас нельзя выбрать блок."
+
+msgid "Hit a block or place wire to mark point {0}."
+msgstr "Чтобы отметить точку {0}, ударьте по блоку или проложите провод."
+
+msgid "Invalid RGB color."
+msgstr "Укажите три числа от 0 до 255 через запятую."
+
+msgid "Permission denied."
+msgstr "Недостаточно прав."
+
+msgid "No matches found."
+msgstr "Совпадений нет."
+
+msgid "Search results ({0}/{1})"
+msgstr "Результаты поиска ({0}/{1})"
+
+msgid "Kickall is currently unavailable."
+msgstr "Команда /kickall сейчас недоступна."
+
+msgid "Kicked: {0}. Skipped: {1}. Failed: {2}."
+msgstr "Отключено игроков: {0}. Пропущено: {1}. Ошибок: {2}."

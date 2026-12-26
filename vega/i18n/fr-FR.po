@@ -1,0 +1,50 @@
+msgid "A teleport is already in progress."
+msgstr "Une téléportation est déjà en cours."
+
+msgid "No clear landing spot found."
+msgstr "Aucun emplacement libre pour la téléportation."
+
+msgid "Teleport failed."
+msgstr "La téléportation a échoué."
+
+msgid "Levels crossed: {0}."
+msgstr "Niveaux franchis : {0}."
+
+msgid "No previous location recorded."
+msgstr "Aucune position précédente enregistrée."
+
+msgid "Steps back: {0}."
+msgstr "Pas en arrière : {0}."
+
+msgid "Width: {0}, height: {1}, diagonal: {2:F3}."
+msgstr "Largeur : {0}, hauteur : {1}, diagonale : {2:F3}."
+
+msgid "Set both ruler points first."
+msgstr "Commencez par marquer les deux points de mesure."
+
+msgid "Point {0} set at ({1}, {2})."
+msgstr "Point {0} placé en ({1}, {2})."
+
+msgid "Tile selection is unavailable."
+msgstr "La sélection de blocs est indisponible."
+
+msgid "Hit a block or place wire to mark point {0}."
+msgstr "Frappez un bloc ou posez un fil pour marquer le point {0}."
+
+msgid "Invalid RGB color."
+msgstr "Indiquez trois nombres de 0 à 255 séparés par des virgules."
+
+msgid "Permission denied."
+msgstr "Accès refusé."
+
+msgid "No matches found."
+msgstr "Aucun résultat."
+
+msgid "Search results ({0}/{1})"
+msgstr "Résultats de recherche ({0}/{1})"
+
+msgid "Kickall is currently unavailable."
+msgstr "La commande /kickall est momentanément indisponible."
+
+msgid "Kicked: {0}. Skipped: {1}. Failed: {2}."
+msgstr "Joueurs expulsés : {0}. Ignorés : {1}. Échecs : {2}."

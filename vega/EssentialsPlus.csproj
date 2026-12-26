@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>3.0.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="VegaKernel.Vega" Version="[1.0.0-rc.24]" />
+    <Compile Include="../src/Permissions.cs" Link="Permissions.cs" />
+    <Compile Include="../src/Utils/PaintCatalog.cs" Link="PaintCatalog.cs" />
+    <InternalsVisibleTo Include="EssentialsPlus.Tests" />
+  </ItemGroup>
+</Project>
