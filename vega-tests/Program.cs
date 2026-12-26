@@ -25,19 +25,56 @@ Check(session.BeginNavigation() && !session.BeginNavigation(), "prevent duplicat
 session.EndNavigation();
 session.Observe("tp", new(1000, 2000));
 session.Complete("tp", false, 2);
-Check(session.Back(1) is null, "failed teleports leave no history");
+Check(session.Back(1, 2) is null, "failed teleports leave no history");
 session.Observe("rtp", new(1000, 2000));
 session.Complete("rtp", true, 2);
 session.Remember(new(1100, 2000), 2);
 session.Remember(new(1200, 2000), 2);
-var target = session.Back(10)!.Value;
+var target = session.Back(10, 2)!.Value;
 Check(target.Steps == 2 && target.Position == new PlayerPosition(1100, 2000), "bounded history");
 session.Remember(new(1300, 2000), 3);
 session.CommitBack(target.Id, target.Steps);
-Check(session.Back(2) is { Steps: 1, Position.X: 1300 }, "in-flight edit preserved");
-Check(new SessionState().Back(1) is null, "no cross-session history");
+Check(session.Back(2, 3) is { Steps: 1, Position.X: 1300 }, "in-flight edit preserved");
+session.Remember(new(1400, 2000), 3);
+Check(session.Back(2, 1) is { Steps: 1, Position.X: 1400 }, "smaller history limit");
+Check(session.Back(1, 0) is null && session.Back(1, 2) is null, "disabled history discarded");
+Check(new SessionState().Back(1, 2) is null, "no cross-session history");
+session.Remember(new(1400, 2000), 3);
+var authId = Guid.NewGuid();
+var signedIn = session.ForAuthentication(authId);
+Check(signedIn.Back(1, 2) is null && signedIn.Measure() is null, "clear guest state on login");
+signedIn.Remember(new(1500, 2000), 3);
+signedIn.Select(1, new(1, 2));
+signedIn.Select(2, new(3, 4));
+Check(ReferenceEquals(signedIn.ForAuthentication(authId), signedIn), "retain current account state");
+var anotherAccount = signedIn.ForAuthentication(Guid.NewGuid());
+Check(anotherAccount.Measure() is null && anotherAccount.Back(1, 3) is null, "no account crossover on same connection");
+Check(signedIn.ForAuthentication(Guid.Empty).Back(1, 2) is null, "logout clears history before delayed notification");
 Check(EssentialsPlugin.TryColor("0,127,255", out var rgb) && rgb == new ChatColor(0,127,255), "RGB");
 Check(!EssentialsPlugin.TryColor("1,2,256", out _) && !EssentialsPlugin.TryColor("1,2", out _), "invalid RGB");
+
+Check(EssentialsPlugin.TryMore([], out var all) && !all, "refill selected slot by default");
+Check(EssentialsPlugin.TryMore(["aLL"], out all) && all, "refill all");
+Check(!EssentialsPlugin.TryMore(["all", "someone"], out _) && !EssentialsPlugin.TryMore(["someone"], out _),
+    "never refill another player's inventory");
+string Reply(InventoryMutationStatus status, string? code = null, bool all = false) =>
+    EssentialsPlugin.RefillMessage(new(status, ErrorCode: code), all);
+var refillMessages = new[]
+{
+    Reply(InventoryMutationStatus.Applied),
+    Reply(InventoryMutationStatus.Applied, all: true),
+    Reply(InventoryMutationStatus.Applied, "inventory.sync_failed"),
+    Reply(InventoryMutationStatus.RevisionConflict),
+    Reply(InventoryMutationStatus.InvalidItem, "inventory.item_banned"),
+    Reply(InventoryMutationStatus.InvalidItem, "inventory.pickup_disabled"),
+    Reply(InventoryMutationStatus.InvalidItem, "inventory.no_refill"),
+    Reply(InventoryMutationStatus.InvalidItem, "inventory.no_refill", all: true),
+    Reply(InventoryMutationStatus.DispatcherUnavailable)
+};
+Check(refillMessages.Distinct().Count() == refillMessages.Length, "distinct refill outcomes");
+Check(refillMessages[2].Contains("out of sync"), "committed inventory with sync warning");
+Check(refillMessages[3].Contains("Nothing was refilled"), "no retry after conflict");
+Check(refillMessages[4] == Reply(InventoryMutationStatus.InvalidItem, "restriction.item_give"), "late item ban");
 
 PlayerAccountBinding caller = new(new(2), PlayerSessionId.New(), new(100), Guid.NewGuid());
 PlayerAccountBinding other = new(new(3), PlayerSessionId.New(), new(101), Guid.NewGuid());
@@ -92,9 +129,26 @@ var catalog = new WorldMaterialCatalog(1, 31, types, [], []);
 Check(Search.Parse(["!-pa", "Deep", "Blue", "2"], out var mode, out var term, out var page) &&
       mode == "pa" && term == "Deep Blue" && page == 2, "paint aliases and pagination");
 Check(!Search.Parse(["t", "Dirt", "0"], out _, out _, out _), "invalid page");
+Check(Search.Parse(["-NPC", "King", "Slime", "3"], out mode, out term, out page) &&
+    mode == "n" && term == "King Slime" && page == 3, "NPC multiword search");
+Check(Search.Parse(["n", "50"], out mode, out term, out page) &&
+    mode == "n" && term == "50" && page == 1, "NPC numeric ID");
+var npcs = Enumerable.Range(1, 7).Select(i => new NpcTypeDefinition(i, "NPC " + i)).ToArray();
+Check(Search.NpcPage(npcs, 1) is { Pages: 2, Lines.Count: 6 } &&
+    Search.NpcPage(npcs, 2).Lines.Single() == "NPC 7 (7)", "NPC pagination");
+Check(Search.NpcPage([], 1).Pages == 0 && Search.NpcPage(npcs, int.MaxValue).Lines.Count == 0, "invalid NPC page");
 Check(Search.Page("pa","deep",2,catalog,[]).Lines.Count == 6, "second page");
 Check(Search.Page("t","one",1,catalog,[]).Lines.Single() == "Stone (1)", "tile IDs");
 Check(Search.Page("c", "ruler", 1, catalog, [new("measure", ["ruler"], ["essentials.ruler"])])
     .Lines.Single().Contains("essentials.ruler"), "command aliases and permissions");
-Check(typeof(EssentialsPlugin).Assembly.GetManifestResourceNames().Count(n => n.EndsWith(".po")) == 4, "localizations");
+var assembly = typeof(EssentialsPlugin).Assembly;
+var translations = assembly.GetManifestResourceNames().Where(n => n.EndsWith(".po")).ToArray();
+Check(translations.Length == 4, "localizations");
+foreach (var name in translations)
+{
+    using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
+    string po = reader.ReadToEnd();
+    Check(refillMessages.All(source => po.Contains($"msgid \"{source}\"")) &&
+        po.Contains("Next page: /find {0} {1} {2}"), $"translated replies in {name}");
+}
 Console.WriteLine($"{checks} EssentialsPlus checks passed.");

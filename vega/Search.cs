@@ -6,6 +6,8 @@ namespace EssentialsPlus;
 
 internal static class Search
 {
+    private const int PageSize = 6;
+
     internal static bool Parse(IReadOnlyList<string> args, out string mode, out string term, out int page)
     {
         mode = term = "";
@@ -15,6 +17,7 @@ internal static class Search
         {
             "c" or "command" => "c",
             "i" or "item" => "i",
+            "n" or "npc" => "n",
             "t" or "tile" => "t",
             "w" or "wall" => "w",
             "pa" or "paint" => "pa",
@@ -30,15 +33,25 @@ internal static class Search
         return mode != "" && page >= 1 && !string.IsNullOrWhiteSpace(term);
     }
 
+    // The host already matches IDs, localized names and prefixes. No native objects are retained.
+    internal static (int Pages, List<string> Lines) NpcPage(IReadOnlyList<NpcTypeDefinition> matches, int page)
+    {
+        int pages = (matches.Count + PageSize - 1) / PageSize;
+        if (page < 1 || page > pages) return (pages, []);
+        var lines = new List<string>(PageSize);
+        for (int i = (page - 1) * PageSize; i < matches.Count && lines.Count < PageSize; i++)
+            lines.Add($"{matches[i].Name} ({matches[i].Type})");
+        return (pages, lines);
+    }
+
     internal static (int Pages, List<string> Lines) Page(string mode, string term, int page,
         WorldMaterialCatalog catalog, IReadOnlyList<CommandDescriptor> commands)
     {
-        const int size = 6;
         int count = 0;
-        long start = (long)(page - 1) * size;
-        var lines = new List<string>(size);
+        long start = (long)(page - 1) * PageSize;
+        var lines = new List<string>(PageSize);
         bool Match(string name) => name.Contains(term, StringComparison.OrdinalIgnoreCase);
-        bool Visible() => count++ >= start && lines.Count < size;
+        bool Visible() => count++ >= start && lines.Count < PageSize;
         switch (mode)
         {
             case "c":
@@ -63,6 +76,6 @@ internal static class Search
                     if (Match(PaintCatalog.Names[i]) && Visible()) lines.Add($"{PaintCatalog.Names[i]} ({i + 1})");
                 break;
         }
-        return ((count + size - 1) / size, lines);
+        return ((count + PageSize - 1) / PageSize, lines);
     }
 }

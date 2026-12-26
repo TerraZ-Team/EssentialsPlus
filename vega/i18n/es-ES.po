@@ -1,3 +1,33 @@
+msgid "Your inventory was updated, but the client may be out of sync."
+msgstr "Tu inventario se ha actualizado, pero es posible que los cambios aún no se vean en el juego."
+
+msgid "Refilled eligible stacks."
+msgstr "Se han rellenado todas las pilas disponibles."
+
+msgid "Refilled the selected stack."
+msgstr "Se ha rellenado la pila seleccionada."
+
+msgid "Your inventory or selected slot changed. Nothing was refilled."
+msgstr "El inventario o la casilla seleccionada ha cambiado. No se ha rellenado ninguna pila."
+
+msgid "This item is banned."
+msgstr "Este objeto está prohibido."
+
+msgid "You cannot pick up items right now."
+msgstr "Ahora no puedes recoger objetos."
+
+msgid "No stacks can be refilled."
+msgstr "No hay pilas que se puedan rellenar."
+
+msgid "Your selected slot is empty or full."
+msgstr "La casilla seleccionada está vacía o ya está llena."
+
+msgid "Your inventory is unavailable."
+msgstr "Tu inventario no está disponible en este momento."
+
+msgid "Next page: /find {0} {1} {2}"
+msgstr "Página siguiente: /find {0} {1} {2}"
+
 msgid "A teleport is already in progress."
 msgstr "Ya hay una teletransportación en curso."
 

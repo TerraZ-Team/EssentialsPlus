@@ -16,7 +16,7 @@ public sealed record Settings
 [ApiVersion(1, 0)]
 public sealed class EssentialsPlugin : VegaPlugin
 {
-    public override VegaModuleDescriptor Descriptor { get; } = new("EssentialsPlus", "3.0.0", ["Vega.PluginSdk"]);
+    public override VegaModuleDescriptor Descriptor { get; } = new("EssentialsPlus", "3.1.0", ["Vega.PluginSdk"]);
     private readonly ConcurrentDictionary<PlayerSessionId, SessionState> sessions = new();
     private IPluginConfig<Settings> settings = null!;
     private int kickInProgress;
@@ -25,9 +25,10 @@ public sealed class EssentialsPlugin : VegaPlugin
     {
         settings = Configuration.Use<Settings>("Essentials.json", value =>
             value.BackPositionHistory is >= 0 and <= 1000 ? null : "BackPositionHistory must be between 0 and 1000.");
-        Commands.Register("find", Permissions.Find, Find, ["f"], syntax: "find <c|i|t|w|pa> <name> [page]");
+        Commands.Register("find", Permissions.Find, FindAsync, ["f"], syntax: "find <c|i|n|t|w|pa> <name> [page]");
         Commands.Register("send", Permissions.Send, SendAsync, syntax: "send [r,g,b] <text...>");
         Commands.Register("kickall", Permissions.KickAll, KickAllAsync, syntax: "kickall [reason]");
+        Commands.Register("more", Permissions.More, MoreAsync, allowServer: false, syntax: "more [all]");
         Commands.Register("ruler", Permissions.Ruler, Ruler, allowServer: false, syntax: "ruler [1|2]");
         Commands.Register("back", Permissions.TpBack, BackAsync, ["b"], false, "back [steps]");
         RegisterMove("up", Permissions.TpUp, Direction.Up);
@@ -35,7 +36,11 @@ public sealed class EssentialsPlugin : VegaPlugin
         RegisterMove("left", Permissions.TpLeft, Direction.Left);
         RegisterMove("right", Permissions.TpRight, Direction.Right);
         Players.OnLeft(e => sessions.TryRemove(e.SessionId, out _));
-        Authentication.OnAuthenticationEnded(e => sessions.TryRemove(e.Binding.SessionId, out _));
+        Authentication.OnAuthenticationEnded(e =>
+        {
+            if (sessions.TryGetValue(e.Binding.SessionId, out var state) && state.AuthenticationId == e.Binding.AuthenticationId)
+                sessions.TryRemove(KeyValuePair.Create(e.Binding.SessionId, state));
+        });
         Players.Events.OnPlayerDeathObserved(e =>
         {
             if (Players.TryGetSession(e.After.PlayerId, e.After.SessionId, e.After.WorldId, out var player) &&
@@ -58,7 +63,11 @@ public sealed class EssentialsPlugin : VegaPlugin
     private static bool TracksPosition(string command) =>
         command is "tp" or "tppos" or "tphere" or "tpnpc" or "tpall" or "warp" or "home" or "spawn" or "return" or "rtp";
 
-    private SessionState State(PluginPlayer player) => sessions.GetOrAdd(player.SessionId!.Value, static _ => new());
+    private Guid AuthenticationId(PluginPlayer player) =>
+        Authentication.TryGetAuthentication(player.Snapshot, out var binding) ? binding.AuthenticationId : Guid.Empty;
+
+    private SessionState State(PluginPlayer player) => sessions.AddOrUpdate(player.SessionId!.Value,
+        static (_, id) => new(id), static (_, state, id) => state.ForAuthentication(id), AuthenticationId(player));
 
     private void RegisterMove(string name, string permission, Direction direction) =>
         Commands.Register(name, permission, (cmd, token) => MoveAsync(cmd, direction, permission, token),
@@ -83,7 +92,8 @@ public sealed class EssentialsPlugin : VegaPlugin
                 Navigation.Find(strip.Tiles, bounds, materials.Tiles, direction, levels) is not { } target)
                 return cmd.Error(GetString("No clear landing spot found."));
 
-            if (player.Refresh() is not { IsDead: false } live || !cmd.Principal.HasPermission(permission) ||
+            if (player.Refresh() is not { IsDead: false } live || AuthenticationId(live) != state.AuthenticationId ||
+                !cmd.Principal.HasPermission(permission) ||
                 Math.Abs(live.Position.X - player.Position.X) > 32 || Math.Abs(live.Position.Y - player.Position.Y) > 32 ||
                 !(await live.TeleportAsync(target.Destination, token)).IsSuccess)
                 return cmd.Error(GetString("Teleport failed."));
@@ -102,7 +112,8 @@ public sealed class EssentialsPlugin : VegaPlugin
         if (!state.BeginNavigation()) return cmd.Error(GetString("A teleport is already in progress."));
         try
         {
-            if (state.Back(steps) is not { } back) return cmd.Error(GetString("No previous location recorded."));
+            if (state.Back(steps, settings.Current.BackPositionHistory) is not { } back)
+                return cmd.Error(GetString("No previous location recorded."));
             if (!(await player.TeleportAsync(back.Position, token)).IsSuccess)
                 return cmd.Error(GetString("Teleport failed."));
             state.CommitBack(back.Id, back.Steps);
@@ -123,7 +134,7 @@ public sealed class EssentialsPlugin : VegaPlugin
         int number = cmd.Arguments[0] == "1" ? 1 : 2;
         if (!World.Tiles.Events.SelectNextTile(player, point =>
         {
-            if (!player.HasPermission(Permissions.Ruler)) return;
+            if (!player.HasPermission(Permissions.Ruler) || AuthenticationId(player) != state.AuthenticationId) return;
             state.Select(number, point);
             player.SendMessage(GetString("Point {0} set at ({1}, {2}).", number, point.X, point.Y));
         })) return cmd.Error(GetString("Tile selection is unavailable."));
@@ -133,6 +144,7 @@ public sealed class EssentialsPlugin : VegaPlugin
     private async ValueTask<CommandExecutionResult> SendAsync(PluginCommandContext cmd, CancellationToken token)
     {
         if (cmd.Arguments.Count == 0) return cmd.Usage();
+        Guid caller = cmd.Player is { } sender ? AuthenticationId(sender) : Guid.Empty;
         bool explicitColor = cmd.Arguments[0].Contains(',');
         ChatColor color = new(255, 255, 255);
         if (explicitColor)
@@ -148,12 +160,49 @@ public sealed class EssentialsPlugin : VegaPlugin
         }
         string message = string.Join(" ", cmd.Arguments.Skip(explicitColor ? 1 : 0));
         if (string.IsNullOrWhiteSpace(message) || message.Any(char.IsControl)) return cmd.Usage();
-        if (!cmd.Principal.IsServer && (cmd.Player?.Refresh() is null || !cmd.Principal.HasPermission(Permissions.Send)))
+        if (!cmd.Principal.IsServer && (cmd.Player?.Refresh() is not { } current || AuthenticationId(current) != caller ||
+            !cmd.Principal.HasPermission(Permissions.Send)))
             return cmd.Error(GetString("Permission denied."));
         foreach (var player in Players.Online)
             if (player.WorldId == World.Current) player.SendMessage(message, color);
         return CommandExecutionResult.Success;
     }
+
+    private async ValueTask<CommandExecutionResult> MoreAsync(PluginCommandContext cmd, CancellationToken token)
+    {
+        if (cmd.Player is not { SessionId: not null } player || !TryMore(cmd.Arguments, out bool all))
+            return cmd.Usage();
+        if (!Authentication.TryGetAuthentication(player.Snapshot, out var caller) || !player.HasPermission(Permissions.More))
+            return cmd.Error(GetString("Permission denied."));
+        var inventory = await player.CaptureInventoryAsync(token);
+        if (inventory is null) return cmd.Error(GetString("Your inventory is unavailable."));
+        if (!Authentication.TryGetAuthentication(player.Snapshot, out var current) || current != caller ||
+            !player.HasPermission(Permissions.More)) return cmd.Error(GetString("Permission denied."));
+
+        // The host checks the selected slot and revision, item bans and stack limits in one operation.
+        // Never retry a conflict: the player may have switched items in the meantime.
+        var result = await player.RefillInventoryAsync(inventory, all, token);
+        var message = GetString(RefillMessage(result, all));
+        if (!result.IsSuccess) return cmd.Error(message, result.ErrorCode ?? "essentials.refill_failed");
+        return result.ErrorCode is null ? cmd.Success(message) : PluginReply.Warning(message);
+    }
+
+    internal static bool TryMore(IReadOnlyList<string> arguments, out bool all)
+    {
+        all = arguments.Count == 1 && "all".Equals(arguments[0], StringComparison.OrdinalIgnoreCase);
+        return arguments.Count == 0 || all;
+    }
+
+    internal static string RefillMessage(InventoryMutationResult result, bool all) => result switch
+    {
+        { IsSuccess: true, ErrorCode: not null } => "Your inventory was updated, but the client may be out of sync.",
+        { IsSuccess: true } => all ? "Refilled eligible stacks." : "Refilled the selected stack.",
+        { Status: InventoryMutationStatus.RevisionConflict } => "Your inventory or selected slot changed. Nothing was refilled.",
+        { ErrorCode: "inventory.item_banned" or "restriction.item_give" } => "This item is banned.",
+        { ErrorCode: "inventory.pickup_disabled" } => "You cannot pick up items right now.",
+        { ErrorCode: "inventory.no_refill" } => all ? "No stacks can be refilled." : "Your selected slot is empty or full.",
+        _ => "Your inventory is unavailable."
+    };
 
     private async ValueTask<CommandExecutionResult> KickAllAsync(PluginCommandContext cmd, CancellationToken token)
     {
@@ -208,13 +257,18 @@ public sealed class EssentialsPlugin : VegaPlugin
         return true;
     }
 
-    private CommandExecutionResult Find(PluginCommandContext cmd)
+    private async ValueTask<CommandExecutionResult> FindAsync(PluginCommandContext cmd, CancellationToken token)
     {
         if (!Search.Parse(cmd.Arguments, out var mode, out var term, out var page)) return cmd.Usage();
-        var results = Search.Page(mode, term, page, World.Materials, mode == "c" ? Commands.Snapshot() : []);
+        var results = mode == "n"
+            ? Search.NpcPage(await World.Npcs.FindTypesAsync(term, token), page)
+            : Search.Page(mode, term, page, World.Materials, mode == "c" ? Commands.Snapshot() : []);
         if (results.Pages == 0) return cmd.Reply(GetString("No matches found."));
         if (page > results.Pages) return cmd.Usage();
         var header = GetString("Search results ({0}/{1})", page, results.Pages);
+        if (page < results.Pages)
+            return CommandExecutionResult.WithMessages([header, .. results.Lines.Select(line => GetString("{0}", line)),
+                GetString("Next page: /find {0} {1} {2}", mode, term, page + 1)]);
         return CommandExecutionResult.WithMessages([header, .. results.Lines.Select(line => GetString("{0}", line))]);
     }
 }

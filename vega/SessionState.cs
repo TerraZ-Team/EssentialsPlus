@@ -3,8 +3,13 @@ using Vega.Contracts.Worlds;
 
 namespace EssentialsPlus;
 
-internal sealed class SessionState
+internal sealed class SessionState(Guid authenticationId = default)
 {
+    internal Guid AuthenticationId { get; } = authenticationId;
+
+    // A player can sign out and back in before the host delivers the previous logout notification.
+    internal SessionState ForAuthentication(Guid current) => AuthenticationId == current ? this : new(current);
+
     private readonly Lock gate = new();
     private readonly List<(long Id, PlayerPosition Position)> history = [];
     private long sequence;
@@ -34,16 +39,17 @@ internal sealed class SessionState
     {
         lock (gate)
         {
-            if (limit < 1 || history.Count > 0 && history[^1].Position == position) return;
-            history.Add((++sequence, position));
+            if (limit > 0 && (history.Count == 0 || history[^1].Position != position))
+                history.Add((++sequence, position));
             if (history.Count > limit) history.RemoveRange(0, history.Count - limit);
         }
     }
 
-    internal (long Id, PlayerPosition Position, int Steps)? Back(int steps)
+    internal (long Id, PlayerPosition Position, int Steps)? Back(int steps, int limit)
     {
         lock (gate)
         {
+            if (history.Count > limit) history.RemoveRange(0, history.Count - limit);
             if (history.Count == 0) return null;
             steps = Math.Min(steps, history.Count);
             return (history[^steps].Id, history[^steps].Position, steps);

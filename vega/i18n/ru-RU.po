@@ -1,3 +1,33 @@
+msgid "Your inventory was updated, but the client may be out of sync."
+msgstr "Инвентарь на сервере обновлён. В игре изменения могут отобразиться с задержкой."
+
+msgid "Refilled eligible stacks."
+msgstr "Все доступные стопки пополнены."
+
+msgid "Refilled the selected stack."
+msgstr "Выбранная стопка пополнена."
+
+msgid "Your inventory or selected slot changed. Nothing was refilled."
+msgstr "Инвентарь или выбранный слот изменился. Предметы не добавлены."
+
+msgid "This item is banned."
+msgstr "Этот предмет запрещён."
+
+msgid "You cannot pick up items right now."
+msgstr "Сейчас вы не можете подбирать предметы."
+
+msgid "No stacks can be refilled."
+msgstr "В инвентаре нет стопок, которые можно пополнить."
+
+msgid "Your selected slot is empty or full."
+msgstr "Выбранный слот пуст или уже заполнен."
+
+msgid "Your inventory is unavailable."
+msgstr "Инвентарь сейчас недоступен."
+
+msgid "Next page: /find {0} {1} {2}"
+msgstr "Следующая страница — /find {0} {1} {2}"
+
 msgid "A teleport is already in progress."
 msgstr "Подождите завершения телепортации."
 
