@@ -1,4 +1,5 @@
 using EssentialsPlus;
+using Vega.Contracts.Commands;
 using Vega.Contracts.Accounts;
 using Vega.Contracts.Authorization;
 using Vega.Contracts.Messaging;
@@ -13,6 +14,55 @@ void Check(bool condition, string name)
     checks++;
 }
 
+Check(TimedCommands.Parse(["-repeat", "1d2h3m4s", "/say", "hello world"], out var start, out var delay, out var repeat) &&
+    start == 2 && delay == 93_784_000 && repeat, "mixed units and long repeat flag");
+Check(TimedCommands.Parse(["-R", "1s", ".help"], out start, out delay, out repeat) &&
+    start == 2 && delay == 1000 && repeat, "silent command with repeat alias");
+Check(TimedCommands.Parse(["1m", "help"], out start, out delay, out repeat) &&
+    start == 1 && delay == 60000 && !repeat, "single command");
+foreach (var invalid in new[] { "0s", "1", "1m10", "s", "-1s", "2147484s", "1d1z", "999999999999999999999s" })
+    Check(!TimedCommands.Parse([invalid, "help"], out _, out _, out _), $"invalid interval {invalid}");
+Check(!TimedCommands.Parse(["-unknown", "1s", "help"], out _, out _, out _), "unknown switch");
+Check(!TimedCommands.Parse(["-repeat", "1s"], out _, out _, out _), "missing command");
+var timers = new TimedCommands();
+var actor = PlayerSessionId.New();
+var login = Guid.NewGuid();
+int fired = 0;
+ValueTask<CommandExecutionStatus> Execute(CancellationToken token)
+{
+    fired++;
+    return ValueTask.FromResult(CommandExecutionStatus.Success);
+}
+for (int i = 0; i < 4; i++) Check(timers.Add(actor, login, 0, 1000, false, Execute), "admitted");
+Check(!timers.Add(actor, login, 0, 1000, false, Execute), "session quota");
+timers.Tick(999);
+Check(fired == 0, "no early execution");
+timers.Tick(1000);
+Check(fired == 2, "per-tick budget");
+timers.Cancel(actor, Guid.NewGuid());
+timers.Tick(1250);
+timers.Tick(3000);
+Check(fired == 4, "old logout ignores new session jobs, one shot fires once");
+var completion = new TaskCompletionSource<CommandExecutionStatus>();
+int failures = 0;
+timers.Add(actor, login, 0, 1000, true, _ => { fired++; return new(completion.Task); }, () => failures++);
+timers.Tick(1000);
+timers.Tick(9000);
+Check(fired == 5, "no overlapping dispatch");
+completion.SetResult(CommandExecutionStatus.Forbidden);
+timers.Tick(9250);
+timers.Tick(12000);
+Check(fired == 5 && failures == 1, "stop repeating after access denied");
+timers.Add(actor, login, 0, 1000, true, Execute);
+timers.Tick(1000);
+timers.Tick(2000);
+timers.Tick(300000);
+Check(fired == 8, "repeat once without catch-up after a stall");
+timers.Cancel(actor, login);
+timers.Tick(700000);
+Check(fired == 8, "logout cancels repeat");
+for (int i = 0; i < 64; i++) Check(timers.Add(PlayerSessionId.New(), login, 0, 1000, false, Execute), "global admission");
+Check(!timers.Add(actor, login, 0, 1000, false, Execute), "global quota");
 var session = new SessionState();
 Check(session.Measure() is null, "no initial points");
 session.Select(1, new(12, 22));
@@ -148,6 +198,8 @@ foreach (var name in translations)
 {
     using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
     string po = reader.ReadToEnd();
+    Check(po.Contains("Time frozen.") && po.Contains("PvP toggled for {0}.") &&
+        po.Contains("Scheduled command stopped."), $"timer, clock and PvP translations in {name}");
     Check(refillMessages.All(source => po.Contains($"msgid \"{source}\"")) &&
         po.Contains("Next page: /find {0} {1} {2}"), $"translated replies in {name}");
 }

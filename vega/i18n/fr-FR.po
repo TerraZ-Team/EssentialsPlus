@@ -78,3 +78,42 @@ msgstr "La commande /kickall est momentanément indisponible."
 
 msgid "Kicked: {0}. Skipped: {1}. Failed: {2}."
 msgstr "Joueurs expulsés : {0}. Ignorés : {1}. Échecs : {2}."
+
+msgid "Time frozen."
+msgstr "Le temps est suspendu."
+
+msgid "Time resumed."
+msgstr "Le temps reprend son cours."
+
+msgid "Could not change the world clock."
+msgstr "Impossible de modifier le cours du temps dans ce monde."
+
+msgid "Player not found."
+msgstr "Joueur introuvable."
+
+msgid "Multiple matches: {0}"
+msgstr "Plusieurs joueurs correspondent à ce nom : {0}"
+
+msgid "PvP toggled for {0}."
+msgstr "Le mode JcJ de {0} a changé."
+
+msgid "PvP cannot be changed for this player right now."
+msgstr "Impossible de modifier le mode JcJ de ce joueur pour le moment."
+
+msgid "This command cannot be scheduled."
+msgstr "Impossible de programmer cette commande."
+
+msgid "The scheduled command limit has been reached."
+msgstr "Le nombre maximal de commandes programmées est atteint."
+
+msgid "Repeating command scheduled. Use /timecmd cancel to stop it."
+msgstr "La commande sera répétée. Tapez /timecmd cancel pour l’arrêter."
+
+msgid "Command scheduled. Use /timecmd cancel to stop it."
+msgstr "Commande programmée. Tapez /timecmd cancel pour l’annuler."
+
+msgid "Scheduled commands cancelled."
+msgstr "Les commandes programmées ont été annulées."
+
+msgid "Scheduled command stopped."
+msgstr "L’exécution de la commande programmée a cessé."

@@ -16,7 +16,8 @@ public sealed record Settings
 [ApiVersion(1, 0)]
 public sealed class EssentialsPlugin : VegaPlugin
 {
-    public override VegaModuleDescriptor Descriptor { get; } = new("EssentialsPlus", "3.1.0", ["Vega.PluginSdk"]);
+    public override VegaModuleDescriptor Descriptor { get; } = new("EssentialsPlus", "3.2.0", ["Vega.PluginSdk"]);
+    private readonly TimedCommands timers = new();
     private readonly ConcurrentDictionary<PlayerSessionId, SessionState> sessions = new();
     private IPluginConfig<Settings> settings = null!;
     private int kickInProgress;
@@ -26,6 +27,10 @@ public sealed class EssentialsPlugin : VegaPlugin
         settings = Configuration.Use<Settings>("Essentials.json", value =>
             value.BackPositionHistory is >= 0 and <= 1000 ? null : "BackPositionHistory must be between 0 and 1000.");
         Commands.Register("find", Permissions.Find, FindAsync, ["f"], syntax: "find <c|i|n|t|w|pa> <name> [page]");
+        Commands.Register("freezetime", Permissions.FreezeTime, FreezeTimeAsync, ["ft"]);
+        Commands.Register("pvp", Permissions.PvP, PvpAsync, ["togglepvp", "togpvp"], syntax: "pvp [player]");
+        Commands.Register("timecmd", Permissions.TimeCmd, TimeCommand, allowServer: false, syntax: "timecmd cancel | timecmd [-r|-repeat] <time> <command...>");
+        Tasks.Every(TimeSpan.FromMilliseconds(250), () => timers.Tick(Environment.TickCount64), "timecmd");
         Commands.Register("send", Permissions.Send, SendAsync, syntax: "send [r,g,b] <text...>");
         Commands.Register("kickall", Permissions.KickAll, KickAllAsync, syntax: "kickall [reason]");
         Commands.Register("more", Permissions.More, MoreAsync, allowServer: false, syntax: "more [all]");
@@ -35,9 +40,14 @@ public sealed class EssentialsPlugin : VegaPlugin
         RegisterMove("down", Permissions.TpDown, Direction.Down);
         RegisterMove("left", Permissions.TpLeft, Direction.Left);
         RegisterMove("right", Permissions.TpRight, Direction.Right);
-        Players.OnLeft(e => sessions.TryRemove(e.SessionId, out _));
+        Players.OnLeft(e =>
+        {
+            timers.Cancel(e.SessionId);
+            sessions.TryRemove(e.SessionId, out _);
+        });
         Authentication.OnAuthenticationEnded(e =>
         {
+            timers.Cancel(e.Binding.SessionId, e.Binding.AuthenticationId);
             if (sessions.TryGetValue(e.Binding.SessionId, out var state) && state.AuthenticationId == e.Binding.AuthenticationId)
                 sessions.TryRemove(KeyValuePair.Create(e.Binding.SessionId, state));
         });
@@ -58,6 +68,63 @@ public sealed class EssentialsPlugin : VegaPlugin
             if (TracksPosition(e.CommandName) && e.SessionId is { } session && sessions.TryGetValue(session, out var state))
                 state.Complete(e.CommandName, e.Status == CommandExecutionStatus.Success, settings.Current.BackPositionHistory);
         });
+    }
+
+    private async ValueTask<CommandExecutionResult> FreezeTimeAsync(PluginCommandContext cmd, CancellationToken token)
+    {
+        if (cmd.Arguments.Count != 0) return cmd.Usage();
+        var result = await World.Environment.PatchAsync(new() { ToggleTimeFreeze = true }, token);
+        if (!result.IsSuccess || result.Snapshot is not { } world)
+            return cmd.Error(GetString("Could not change the world clock."));
+        return cmd.Success(world.IsTimeFrozen ? GetString("Time frozen.") : GetString("Time resumed."));
+    }
+
+    private async ValueTask<CommandExecutionResult> PvpAsync(PluginCommandContext cmd, CancellationToken token)
+    {
+        var target = cmd.Player;
+        if (cmd.Arguments.Count > 0)
+        {
+            if (!cmd.Principal.IsServer && !cmd.Principal.HasPermission(Permissions.PvPOthers))
+                return cmd.Error(GetString("Permission denied."));
+            var matches = Players.FindByNameOrSlot(string.Join(" ", cmd.Arguments));
+            if (matches.Count == 0) return cmd.Error(GetString("Player not found."));
+            if (matches.Count > 1) return cmd.Error(GetString("Multiple matches: {0}", string.Join(", ", matches.Select(p => p.Name))));
+            target = matches[0];
+        }
+        if (target is null) return cmd.Usage();
+        var result = await target.TogglePvpAsync(token);
+        return result.IsSuccess
+            ? cmd.Success(GetString("PvP toggled for {0}.", target.Name))
+            : cmd.Error(GetString("PvP cannot be changed for this player right now."));
+    }
+
+    private CommandExecutionResult TimeCommand(PluginCommandContext cmd)
+    {
+        if (cmd.Arguments is [var action] && action.Equals("cancel", StringComparison.OrdinalIgnoreCase))
+            return Cancel(cmd);
+        if (cmd.Player is not { SessionId: { } session } player ||
+            !TimedCommands.Parse(cmd.Arguments, out int start, out int delay, out bool repeat))
+            return cmd.Usage();
+        if (!Authentication.TryGetAuthentication(player.Snapshot, out var binding) ||
+            cmd.PrepareDeferredCommand(start) is not { } execute)
+            return cmd.Error(GetString("This command cannot be scheduled."));
+        void ReportFailure()
+        {
+            if (Authentication.TryGetAuthentication(player.Snapshot, out var current) && current == binding)
+                player.SendMessage(GetString("Scheduled command stopped."));
+        }
+        if (!timers.Add(session, binding.AuthenticationId, Environment.TickCount64, delay, repeat, execute, ReportFailure))
+            return cmd.Error(GetString("The scheduled command limit has been reached."));
+        return cmd.Success(repeat
+            ? GetString("Repeating command scheduled. Use /timecmd cancel to stop it.")
+            : GetString("Command scheduled. Use /timecmd cancel to stop it."));
+    }
+
+    private CommandExecutionResult Cancel(PluginCommandContext cmd)
+    {
+        if (cmd.Player is not { SessionId: { } session } player) return cmd.Usage();
+        timers.Cancel(session, AuthenticationId(player));
+        return cmd.Success(GetString("Scheduled commands cancelled."));
     }
 
     private static bool TracksPosition(string command) =>

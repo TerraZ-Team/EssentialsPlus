@@ -78,3 +78,42 @@ msgstr "Команда /kickall сейчас недоступна."
 
 msgid "Kicked: {0}. Skipped: {1}. Failed: {2}."
 msgstr "Отключено игроков: {0}. Пропущено: {1}. Ошибок: {2}."
+
+msgid "Time frozen."
+msgstr "Время остановлено."
+
+msgid "Time resumed."
+msgstr "Время снова идёт."
+
+msgid "Could not change the world clock."
+msgstr "Не удалось изменить ход времени в мире."
+
+msgid "Player not found."
+msgstr "Игрок не найден."
+
+msgid "Multiple matches: {0}"
+msgstr "Уточните имя игрока. Найдены совпадения: {0}"
+
+msgid "PvP toggled for {0}."
+msgstr "Режим PvP для игрока {0} изменён."
+
+msgid "PvP cannot be changed for this player right now."
+msgstr "Сейчас этому игроку нельзя переключить PvP."
+
+msgid "This command cannot be scheduled."
+msgstr "Эту команду нельзя отложить."
+
+msgid "The scheduled command limit has been reached."
+msgstr "Достигнут лимит отложенных команд."
+
+msgid "Repeating command scheduled. Use /timecmd cancel to stop it."
+msgstr "Команда будет повторяться. Для отмены введите /timecmd cancel."
+
+msgid "Command scheduled. Use /timecmd cancel to stop it."
+msgstr "Команда отложена. Для отмены введите /timecmd cancel."
+
+msgid "Scheduled commands cancelled."
+msgstr "Отложенные команды отменены."
+
+msgid "Scheduled command stopped."
+msgstr "Выполнение отложенной команды прекращено."

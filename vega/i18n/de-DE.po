@@ -78,3 +78,42 @@ msgstr "Der Befehl /kickall ist derzeit nicht verfügbar."
 
 msgid "Kicked: {0}. Skipped: {1}. Failed: {2}."
 msgstr "Getrennt: {0}. Übersprungen: {1}. Fehlgeschlagen: {2}."
+
+msgid "Time frozen."
+msgstr "Die Zeit wurde angehalten."
+
+msgid "Time resumed."
+msgstr "Die Zeit läuft wieder."
+
+msgid "Could not change the world clock."
+msgstr "Der Zeitablauf dieser Welt konnte nicht geändert werden."
+
+msgid "Player not found."
+msgstr "Spieler nicht gefunden."
+
+msgid "Multiple matches: {0}"
+msgstr "Mehrere Spieler gefunden: {0}"
+
+msgid "PvP toggled for {0}."
+msgstr "Der PvP-Modus von {0} wurde geändert."
+
+msgid "PvP cannot be changed for this player right now."
+msgstr "Der PvP-Modus dieses Spielers lässt sich derzeit nicht ändern."
+
+msgid "This command cannot be scheduled."
+msgstr "Dieser Befehl lässt sich nicht planen."
+
+msgid "The scheduled command limit has been reached."
+msgstr "Das Limit für geplante Befehle ist erreicht."
+
+msgid "Repeating command scheduled. Use /timecmd cancel to stop it."
+msgstr "Der Befehl wird wiederholt. Mit /timecmd cancel beendest du die Wiederholung."
+
+msgid "Command scheduled. Use /timecmd cancel to stop it."
+msgstr "Befehl geplant. Mit /timecmd cancel kannst du ihn abbrechen."
+
+msgid "Scheduled commands cancelled."
+msgstr "Geplante Befehle abgebrochen."
+
+msgid "Scheduled command stopped."
+msgstr "Der geplante Befehl wurde gestoppt."

@@ -3,7 +3,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>3.1.0</Version>
+    <Version>3.2.0</Version>
     <VegaRoot Condition="'$(VegaRoot)' == ''">$(MSBuildThisFileDirectory)../../Vega</VegaRoot>
   </PropertyGroup>
   <ItemGroup>
