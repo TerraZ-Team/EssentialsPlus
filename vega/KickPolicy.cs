@@ -30,7 +30,7 @@ internal static class KickPolicy
     }
 
     public static bool IsOtherAccount(PlayerAccountBinding? caller, PlayerAccountBinding target) =>
-        target.AccountId.Value > 0 && target.AuthenticationId != Guid.Empty && target.SessionId.Value != Guid.Empty &&
+        target.AccountId.Value != 0 && target.AuthenticationId != Guid.Empty && target.SessionId.Value != Guid.Empty &&
         (caller is null || caller.Value.AccountId != target.AccountId && caller.Value.PlayerId != target.PlayerId &&
             caller.Value.SessionId != target.SessionId);
 
